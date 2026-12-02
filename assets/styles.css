@@ -52,4 +52,23 @@ body{background:radial-gradient(ellipse at 50% -28%,#29323a 0,transparent 52%),r
 #adminModal .modal{width:min(560px,100%);max-height:calc(100dvh - 48px);overflow:auto;border:0;border-radius:0;background:transparent;padding:36px 24px;box-shadow:none}
 #adminModal .login-modal{width:min(520px,100%);padding:40px 24px}#adminModal .modal-close{display:grid;place-items:center;position:fixed;right:28px;top:24px;width:42px;height:42px;border:1px solid #3b454b;border-radius:50%;background:#101419;color:#aab2b5;font-size:25px}
 #adminModal .modal h2{font:500 30px Georgia;letter-spacing:.02em;color:#edf0f1}#adminModal .modal-intro{font-size:12px;color:#829099}#adminModal .form-stack label{font-size:9px;letter-spacing:.12em;color:#aeb8bc}#adminModal .form-stack input,#adminModal .form-stack select{background:#0d1318;border:1px solid #2b3941;border-radius:7px;color:#f1f1ed}#adminModal .primary-button{background:linear-gradient(110deg,#ddc58f,#b18c54);color:#171713;border:1px solid #b99b65}#adminModal .login-version{border:0;color:#68757c}body.locked .topbar,body.locked .shell{visibility:visible;pointer-events:auto}
-@media(max-width:650px){.topbar{height:66px;padding:0 15px}.brand strong{font-size:11px}.brand small{font-size:7px}.panel-version{display:none}.shell.premium-shell{width:calc(100% - 30px);padding:55px 0 0}.premium-apps{gap:14px}.premium-apps .app-icon{width:88px;min-height:98px;padding:10px 5px 9px;border-radius:15px}.premium-apps .appicon{width:39px;height:39px}.premium-apps .tooltip{font-size:7px;letter-spacing:.1em}.premium-welcome{margin-bottom:25px}.premium-welcome h1{font-size:29px}.footer.premium-footer{font-size:7px;gap:12px}.footer.premium-footer span:nth-child(2){display:none}#adminModal .modal,#adminModal .login-modal{padding:36px 10px}#adminModal .modal-close{right:15px;top:14px}}
+@media(max-width:650px){
+  .topbar{height:66px;padding:0 15px}
+  .brand strong{font-size:11px}
+  .brand small{font-size:7px}
+  .panel-version{display:none}
+  .shell.premium-shell{width:calc(100% - 30px);padding:55px 0 0}
+  /* No celular, os atalhos quebram em linhas e ocupam a largura disponível. */
+  .system-grid.premium-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;justify-content:center;gap:12px;width:100%;max-width:390px;margin:0 auto}
+  .premium-apps .app-icon{width:100%;min-width:0;min-height:108px;padding:11px 4px 10px;border-radius:15px;gap:9px}
+  .premium-apps .appicon{width:42px;height:42px;flex:0 0 42px}
+  .premium-apps .tooltip{max-width:100%;font-size:clamp(7px,2vw,8px);letter-spacing:.06em;line-height:1.25;white-space:normal;text-align:center;overflow-wrap:anywhere}
+  .premium-welcome{margin-bottom:25px}
+  .premium-welcome h1{font-size:29px}
+  .footer.premium-footer{font-size:7px;gap:12px}
+  .footer.premium-footer span:nth-child(2){display:none}
+  #adminModal .modal,#adminModal .login-modal{padding:36px 10px}
+  #adminModal .modal-close{right:15px;top:14px}
+}
+@media(max-width:360px){.system-grid.premium-apps{gap:9px}.premium-apps .app-icon{min-height:102px}.premium-apps .appicon{width:38px;height:38px;flex-basis:38px}.premium-apps .tooltip{font-size:7px;letter-spacing:.035em}}
+
