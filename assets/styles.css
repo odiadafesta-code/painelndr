@@ -119,3 +119,84 @@ body{background:radial-gradient(ellipse at 50% -28%,#29323a 0,transparent 52%),r
   }
   #adminPanel > .admin-list-head { margin-top: 22px; }
 }
+
+
+/* NDR CENTRAL 3.4.5 — administração verdadeiramente responsiva e sem expiração por tempo */
+#adminPanel .security-summary { display: none !important; }
+@media (min-width: 651px) {
+  #adminModal.modal-backdrop {
+    padding: 0 !important;
+    display: block !important;
+    overflow: auto !important;
+    background: radial-gradient(ellipse at 50% 20%, #182128 0, #090b0e 65%) !important;
+  }
+  #adminModal .modal:has(#adminPanel:not(.hidden)) {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: clamp(22px, 3vh, 42px) clamp(24px, 4vw, 80px) !important;
+    overflow: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #adminPanel:not(.hidden) {
+    display: grid !important;
+    width: 100% !important;
+    min-height: calc(100dvh - 84px);
+    grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.35fr) !important;
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(28px, 4vw, 76px) !important;
+    row-gap: 18px !important;
+    align-content: start;
+    align-items: start;
+  }
+  #adminPanel > .admin-head { grid-column: 1 / -1 !important; margin: 0 !important; }
+  #adminPanel > .admin-form {
+    grid-column: 1 !important;
+    grid-row: 2 / span 2 !important;
+    width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #adminPanel > .admin-list-head { grid-column: 2 !important; grid-row: 2 !important; margin: 0 !important; align-self: end; }
+  #adminPanel > .admin-list { grid-column: 2 !important; grid-row: 3 !important; width: 100%; min-width: 0; gap: 12px; }
+  #adminPanel .admin-row { padding: clamp(12px, 1.2vw, 20px); gap: 14px; }
+  #adminPanel .admin-row-icon { width: 40px; height: 40px; flex: 0 0 40px; }
+  #adminPanel .admin-row-main strong { font-size: clamp(11px, .8vw, 14px); }
+  #adminPanel .admin-row-main small { font-size: clamp(9px, .65vw, 11px); }
+  #adminPanel .form-stack { gap: 15px; }
+  #adminPanel .form-stack input, #adminPanel .form-stack select { min-height: 44px; }
+}
+@media (max-width: 650px) {
+  #adminModal.modal-backdrop { padding: 0 !important; align-items: stretch; }
+  #adminModal .modal:has(#adminPanel:not(.hidden)) {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 64px 18px 28px !important;
+    overflow: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  #adminPanel:not(.hidden) { display: block !important; width: 100%; }
+  #adminPanel > .admin-head { margin: 0 0 20px !important; }
+  #adminPanel > .admin-form { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  #adminPanel > .admin-list-head { margin: 28px 0 12px !important; }
+  #adminPanel > .admin-list { width: 100%; }
+  #adminPanel .form-row { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 390px) {
+  #adminModal .modal:has(#adminPanel:not(.hidden)) { padding-left: 13px !important; padding-right: 13px !important; }
+  #adminPanel .form-row { grid-template-columns: 1fr; }
+}
