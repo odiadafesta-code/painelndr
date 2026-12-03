@@ -5,11 +5,9 @@ const $ = (id) => document.getElementById(id);
 const CATEGORIES = ["Marketing e Inteligência Artificial","Ferramentas digitais","Gestão empresarial","Operações","Outros"];
 const PANEL_VERSION = "3.4.0";
 const MAX_SESSION_MS = 2 * 60 * 60 * 1000;
-const IDLE_LIMIT_MS = 15 * 60 * 1000;
 const SESSION_KEY = "ndr_central_session_started_v3";
-const ACTIVITY_KEY = "ndr_central_last_activity_v3";
 let supabase = null, currentUser = null, systems = [], toastTimer = null;
-let sessionTimer = null, idleTimer = null, passwordRecoveryMode = false;
+let sessionTimer = null, passwordRecoveryMode = false;
 const recoveryCallback = new URLSearchParams(window.location.search).has("code") || new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type") === "recovery";
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("COLE_AQUI") && SUPABASE_ANON_KEY.length > 30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
@@ -28,35 +26,25 @@ function statusClass(status) { if(status==="Ativo")return "active"; if(status===
 function fillCategoryOptions() { $("categoryFilter").innerHTML='<option value="">Todas</option>'+CATEGORIES.map(c=>`<option>${escapeHtml(c)}</option>`).join(""); $("systemCategory").innerHTML=CATEGORIES.map(c=>`<option>${escapeHtml(c)}</option>`).join(""); }
 function visibleSystems() { const q=$("searchInput").value.trim().toLocaleLowerCase("pt-BR"), category=$("categoryFilter").value; return systems.filter(s=>(!category||s.category===category)&&(!q||[s.name,s.description,s.category,s.status].join(" ").toLocaleLowerCase("pt-BR").includes(q))); }
 function renderSystems() {
-  const filtered = visibleSystems();
-  $("systemCount").textContent = `${systems.length} ${systems.length === 1 ? "sistema disponível" : "sistemas disponíveis"}`;
-
-  // O portal público usa os mesmos dados cadastrados na Administração.
-  // A paleta varia apenas pela posição; nome, ícone e endereço vêm do Supabase.
-  const palette = [
-    { accent: "#d2b77f", glow: "#a9874c" },
-    { accent: "#91bdc9", glow: "#4b8594" },
-    { accent: "#a9c7b0", glow: "#54876c" }
+  const filtered=visibleSystems();
+  $("systemCount").textContent=`${systems.length} ${systems.length===1?"sistema disponível":"sistemas disponíveis"}`;
+  const styles=[
+    {match:/SOCIAL|STUDIO|IA|MARKETING/i,label:"SOCIAL STUDIO",glyph:"✧",accent:"#d2b77f",glow:"#a9874c"},
+    {match:/DOWNLOADER|MEDIA|FLOW/i,label:"MEDIA FLOW",glyph:"⇩",accent:"#91bdc9",glow:"#4b8594"},
+    {match:/ITA PRINT|PRINT|GRÁFICA/i,label:"ITA PRINT",glyph:"▦",accent:"#a9c7b0",glow:"#54876c"}
   ];
-
-  const cards = filtered.map((system, index) => {
-    const style = palette[index % palette.length];
-    const name = String(system.name || "Sistema");
-    const icon = String(system.icon || "✦");
-    const url = (system.url || "").trim();
-    const content = `<span class="appicon">${escapeHtml(icon)}</span><span class="tooltip">${escapeHtml(name)}</span>`;
-
-    if (url) {
-      return `<a class="app-icon" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${escapeHtml(name)}" title="${escapeHtml(name)}" style="--accent:${style.accent};--glow:${style.glow}">${content}</a>`;
-    }
-    return `<div class="app-icon unavailable" aria-label="${escapeHtml(name)} ainda sem endereço" title="Cadastre o endereço de ${escapeHtml(name)} na Administração" style="--accent:${style.accent};--glow:${style.glow}">${content}</div>`;
+  const used=new Set();
+  const cards=filtered.map(s=>{
+    const style=styles.find(x=>x.match.test(s.name))||styles.find((x,i)=>!used.has(i))||styles[0];
+    const styleIndex=styles.indexOf(style); used.add(styleIndex);
+    const url=(s.url||"").trim();
+    const tag=url?`<a class="app-icon" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${escapeHtml(s.name)}" style="--accent:${style.accent};--glow:${style.glow}"><span class="appicon">${style.glyph}</span><span class="tooltip">${style.label}</span></a>`:`<div class="app-icon unavailable" aria-label="${escapeHtml(s.name)} ainda sem endereço" title="Configure o endereço na Administração" style="--accent:${style.accent};--glow:${style.glow}"><span class="appicon">${style.glyph}</span><span class="tooltip">${style.label}</span></div>`;
+    return tag;
   }).join("");
-
-  $("systemGrid").innerHTML = cards || '<div class="loading-card">Nenhum sistema cadastrado. Abra ADMIN para adicionar.</div>';
-  $("emptyState").classList.toggle("hidden", filtered.length !== 0);
-  $("systemGrid").classList.toggle("hidden", filtered.length === 0);
+  $("systemGrid").innerHTML=cards||'<div class="loading-card">Nenhum sistema cadastrado. Abra ADMIN para adicionar.</div>';
+  $("emptyState").classList.toggle("hidden",filtered.length!==0);
+  $("systemGrid").classList.toggle("hidden",filtered.length===0);
 }
-
 function renderAdminList(){ $("adminTotal").textContent=`${systems.length} sistemas`; $("adminList").innerHTML=systems.map(s=>`<div class="admin-row"><span class="admin-row-icon">${escapeHtml(s.icon||"✦")}</span><div class="admin-row-main"><strong>${escapeHtml(s.name)}</strong><small>${escapeHtml(s.url||"Endereço ainda não definido")}</small></div><button class="mini-button" data-edit="${s.id}">Editar</button><button class="mini-button delete" data-delete="${s.id}">Excluir</button></div>`).join(""); }
 function resetForm(){ $("systemForm").reset(); $("systemId").value=""; $("systemIcon").value="✦"; $("systemOrder").value="10"; $("saveSystemButton").innerHTML='Salvar sistema <span>→</span>'; $("cancelEdit").classList.add("hidden"); $("systemMessage").textContent=""; }
 async function loadSystems(){
@@ -86,14 +74,13 @@ function showRecoveryUpdate(){
   passwordRecoveryMode=true; openModal(); $("loginForm").classList.add("hidden"); $("adminPanel").classList.add("hidden"); $("recoveryPanel").classList.remove("hidden");
   $("recoveryRequestForm").classList.add("hidden"); $("recoveryUpdateForm").classList.remove("hidden"); $("recoveryTitle").textContent="Defina uma nova senha"; $("recoveryDescription").textContent="Escolha uma senha exclusiva com pelo menos 12 caracteres."; $("recoveryUpdateMessage").textContent=""; document.body.classList.add("locked");
 }
-function stopSessionWatch(){clearInterval(sessionTimer);clearInterval(idleTimer);sessionTimer=idleTimer=null;}
-async function forceLogout(reason){stopSessionWatch();sessionStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(ACTIVITY_KEY);currentUser=null;if(supabase)await supabase.auth.signOut();$("homeLogout").classList.add("hidden");$("adminPanel").classList.add("hidden");showLogin();closeModal();if(reason)showToast(reason);}
-function touchActivity(){if(currentUser)sessionStorage.setItem(ACTIVITY_KEY,String(Date.now()));}
+function stopSessionWatch(){clearInterval(sessionTimer);sessionTimer=null;}
+async function forceLogout(reason){stopSessionWatch();sessionStorage.removeItem(SESSION_KEY);currentUser=null;if(supabase)await supabase.auth.signOut();$("homeLogout").classList.add("hidden");$("adminPanel").classList.add("hidden");showLogin();closeModal();if(reason)showToast(reason);}
 function startSessionWatch(){
-  stopSessionWatch();const now=Date.now();if(!sessionStorage.getItem(SESSION_KEY))sessionStorage.setItem(SESSION_KEY,String(now));sessionStorage.setItem(ACTIVITY_KEY,String(now));
-  const check=async()=>{if(!currentUser)return;const started=Number(sessionStorage.getItem(SESSION_KEY)||0),last=Number(sessionStorage.getItem(ACTIVITY_KEY)||0),t=Date.now();if(!started||t-started>=MAX_SESSION_MS){await forceLogout("Sua sessão atingiu o limite de 2 horas. Entre novamente com e-mail e senha.");return;}if(!last||t-last>=IDLE_LIMIT_MS){await forceLogout("Sua sessão foi encerrada após 15 minutos sem atividade.");}};
+  stopSessionWatch();const now=Date.now();if(!sessionStorage.getItem(SESSION_KEY))sessionStorage.setItem(SESSION_KEY,String(now));
+  const check=async()=>{if(!currentUser)return;const started=Number(sessionStorage.getItem(SESSION_KEY)||0),t=Date.now();if(!started||t-started>=MAX_SESSION_MS){await forceLogout("Sua sessão atingiu o limite de 2 horas. Entre novamente com e-mail e senha.");}};
   sessionTimer=setInterval(check,10000);
-  if(!window.__ndrActivityBound){["pointerdown","keydown","touchstart","scroll"].forEach(ev=>window.addEventListener(ev,touchActivity,{passive:true}));window.__ndrActivityBound=true;}document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
 }
 async function setAdminSession(user){
   let data,error;
@@ -114,7 +101,7 @@ $("adminOpen").addEventListener("click",openModal);$("modalClose").addEventListe
 $("forgotPassword").addEventListener("click",showRecoveryRequest);$("backToLogin").addEventListener("click",()=>{passwordRecoveryMode=false;showLogin();});
 $("recoveryRequestForm").addEventListener("submit",async e=>{e.preventDefault();if(!supabase){$("recoveryMessage").textContent="Supabase não configurado.";return;}const email=$("recoveryEmail").value.trim();const redirectTo=window.location.origin+window.location.pathname;const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo});if(error){$("recoveryMessage").textContent="Não foi possível solicitar a recuperação. Tente novamente.";$("recoveryMessage").classList.add("error");return;}$("recoveryMessage").classList.remove("error");$("recoveryMessage").textContent="Se o endereço estiver cadastrado, enviaremos um link de recuperação. Confira também o spam.";});
 $("recoveryUpdateForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value,confirm=$("confirmPassword").value;if(password.length<12){$("recoveryUpdateMessage").textContent="Use pelo menos 12 caracteres.";return;}if(password!==confirm){$("recoveryUpdateMessage").textContent="As senhas não coincidem.";$("recoveryUpdateMessage").classList.add("error");return;}const {error}=await supabase.auth.updateUser({password});if(error){$("recoveryUpdateMessage").textContent="Não foi possível atualizar a senha. Solicite um novo link e tente novamente.";$("recoveryUpdateMessage").classList.add("error");return;}$("recoveryUpdateMessage").classList.remove("error");$("recoveryUpdateMessage").textContent="Senha atualizada. Você já pode entrar com a nova senha.";await supabase.auth.signOut();passwordRecoveryMode=false;history.replaceState({},document.title,window.location.pathname);setTimeout(()=>showLogin("Senha alterada. Entre novamente com sua nova senha."),1200);});
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMessage").textContent="";if(!supabase){$("loginMessage").textContent="O Supabase ainda não está configurado.";$("loginMessage").classList.add("error");return;}const button=$("loginForm").querySelector('button[type="submit"]');button.disabled=true;button.textContent="Entrando…";const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});button.disabled=false;button.innerHTML='Continuar <span>→</span>';if(error){console.error("NDR CENTRAL: falha no login",error);$("loginMessage").textContent=`Falha no login: ${error.message||"verifique e-mail e senha"}`;$("loginMessage").classList.add("error");return;}sessionStorage.setItem(SESSION_KEY,String(Date.now()));sessionStorage.setItem(ACTIVITY_KEY,String(Date.now()));await setAdminSession(data.user);});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMessage").textContent="";if(!supabase){$("loginMessage").textContent="O Supabase ainda não está configurado.";$("loginMessage").classList.add("error");return;}const button=$("loginForm").querySelector('button[type="submit"]');button.disabled=true;button.textContent="Entrando…";const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});button.disabled=false;button.innerHTML='Continuar <span>→</span>';if(error){console.error("NDR CENTRAL: falha no login",error);$("loginMessage").textContent=`Falha no login: ${error.message||"verifique e-mail e senha"}`;$("loginMessage").classList.add("error");return;}sessionStorage.setItem(SESSION_KEY,String(Date.now()));await setAdminSession(data.user);});
 $("logoutButton").addEventListener("click",async()=>{await forceLogout("Sessão administrativa encerrada.");});
 $("systemForm").addEventListener("submit",async e=>{e.preventDefault();if(!supabase||!currentUser)return;const id=$("systemId").value;let url;try{url=normalizeUrl($("systemUrl").value);}catch(err){$("systemMessage").textContent=err.message;$("systemMessage").classList.add("error");return;}const payload={name:$("systemName").value.trim(),url,description:$("systemDescription").value.trim(),category:$("systemCategory").value,status:$("systemStatus").value,icon:$("systemIcon").value.trim()||"✦",sort_order:Number($("systemOrder").value||10),updated_at:new Date().toISOString()};if(!payload.name)return;const result=id?await supabase.from("systems").update(payload).eq("id",id):await supabase.from("systems").insert(payload);if(result.error){$("systemMessage").textContent="Erro ao salvar. Verifique as permissões e tente novamente.";$("systemMessage").classList.add("error");return;}resetForm();await loadSystems();renderAdminList();showToast(id?"Sistema atualizado.":"Sistema cadastrado.");});
 $("cancelEdit").addEventListener("click",resetForm);
