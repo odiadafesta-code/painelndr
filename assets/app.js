@@ -3,10 +3,17 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
 const CATEGORIES = ["Marketing e Inteligência Artificial","Ferramentas digitais","Gestão empresarial","Operações","Outros"];
-const PANEL_VERSION = "3.4.5";
+const PANEL_VERSION = "3.4.6";
 let supabase = null, currentUser = null, systems = [], toastTimer = null;
 let passwordRecoveryMode = false;
 const recoveryCallback = new URLSearchParams(window.location.search).has("code") || new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type") === "recovery";
+
+// A entrada padrão é sempre o portal público. A janela administrativa só abre
+// quando o usuário clica em ADMIN; links de recuperação continuam funcionando.
+if (!recoveryCallback) {
+  document.body.classList.remove("locked");
+  $("adminModal")?.classList.add("hidden");
+}
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("COLE_AQUI") && SUPABASE_ANON_KEY.length > 30 && !SUPABASE_ANON_KEY.includes("COLE_AQUI");
 if (configured) {

@@ -200,3 +200,7 @@ body{background:radial-gradient(ellipse at 50% -28%,#29323a 0,transparent 52%),r
   #adminModal .modal:has(#adminPanel:not(.hidden)) { padding-left: 13px !important; padding-right: 13px !important; }
   #adminPanel .form-row { grid-template-columns: 1fr; }
 }
+
+
+/* 3.4.6 — o modal administrativo nunca pode sobrepor o portal na entrada inicial. */
+#adminModal.hidden { display: none !important; }
