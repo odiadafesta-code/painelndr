@@ -26,25 +26,35 @@ function statusClass(status) { if(status==="Ativo")return "active"; if(status===
 function fillCategoryOptions() { $("categoryFilter").innerHTML='<option value="">Todas</option>'+CATEGORIES.map(c=>`<option>${escapeHtml(c)}</option>`).join(""); $("systemCategory").innerHTML=CATEGORIES.map(c=>`<option>${escapeHtml(c)}</option>`).join(""); }
 function visibleSystems() { const q=$("searchInput").value.trim().toLocaleLowerCase("pt-BR"), category=$("categoryFilter").value; return systems.filter(s=>(!category||s.category===category)&&(!q||[s.name,s.description,s.category,s.status].join(" ").toLocaleLowerCase("pt-BR").includes(q))); }
 function renderSystems() {
-  const filtered=visibleSystems();
-  $("systemCount").textContent=`${systems.length} ${systems.length===1?"sistema disponível":"sistemas disponíveis"}`;
-  const styles=[
-    {match:/SOCIAL|STUDIO|IA|MARKETING/i,label:"SOCIAL STUDIO",glyph:"✧",accent:"#d2b77f",glow:"#a9874c"},
-    {match:/DOWNLOADER|MEDIA|FLOW/i,label:"MEDIA FLOW",glyph:"⇩",accent:"#91bdc9",glow:"#4b8594"},
-    {match:/ITA PRINT|PRINT|GRÁFICA/i,label:"ITA PRINT",glyph:"▦",accent:"#a9c7b0",glow:"#54876c"}
+  const filtered = visibleSystems();
+  $("systemCount").textContent = `${systems.length} ${systems.length === 1 ? "sistema disponível" : "sistemas disponíveis"}`;
+
+  // O portal público usa os mesmos dados cadastrados na Administração.
+  // A paleta varia apenas pela posição; nome, ícone e endereço vêm do Supabase.
+  const palette = [
+    { accent: "#d2b77f", glow: "#a9874c" },
+    { accent: "#91bdc9", glow: "#4b8594" },
+    { accent: "#a9c7b0", glow: "#54876c" }
   ];
-  const used=new Set();
-  const cards=filtered.map(s=>{
-    const style=styles.find(x=>x.match.test(s.name))||styles.find((x,i)=>!used.has(i))||styles[0];
-    const styleIndex=styles.indexOf(style); used.add(styleIndex);
-    const url=(s.url||"").trim();
-    const tag=url?`<a class="app-icon" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${escapeHtml(s.name)}" style="--accent:${style.accent};--glow:${style.glow}"><span class="appicon">${style.glyph}</span><span class="tooltip">${style.label}</span></a>`:`<div class="app-icon unavailable" aria-label="${escapeHtml(s.name)} ainda sem endereço" title="Configure o endereço na Administração" style="--accent:${style.accent};--glow:${style.glow}"><span class="appicon">${style.glyph}</span><span class="tooltip">${style.label}</span></div>`;
-    return tag;
+
+  const cards = filtered.map((system, index) => {
+    const style = palette[index % palette.length];
+    const name = String(system.name || "Sistema");
+    const icon = String(system.icon || "✦");
+    const url = (system.url || "").trim();
+    const content = `<span class="appicon">${escapeHtml(icon)}</span><span class="tooltip">${escapeHtml(name)}</span>`;
+
+    if (url) {
+      return `<a class="app-icon" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${escapeHtml(name)}" title="${escapeHtml(name)}" style="--accent:${style.accent};--glow:${style.glow}">${content}</a>`;
+    }
+    return `<div class="app-icon unavailable" aria-label="${escapeHtml(name)} ainda sem endereço" title="Cadastre o endereço de ${escapeHtml(name)} na Administração" style="--accent:${style.accent};--glow:${style.glow}">${content}</div>`;
   }).join("");
-  $("systemGrid").innerHTML=cards||'<div class="loading-card">Nenhum sistema cadastrado. Abra ADMIN para adicionar.</div>';
-  $("emptyState").classList.toggle("hidden",filtered.length!==0);
-  $("systemGrid").classList.toggle("hidden",filtered.length===0);
+
+  $("systemGrid").innerHTML = cards || '<div class="loading-card">Nenhum sistema cadastrado. Abra ADMIN para adicionar.</div>';
+  $("emptyState").classList.toggle("hidden", filtered.length !== 0);
+  $("systemGrid").classList.toggle("hidden", filtered.length === 0);
 }
+
 function renderAdminList(){ $("adminTotal").textContent=`${systems.length} sistemas`; $("adminList").innerHTML=systems.map(s=>`<div class="admin-row"><span class="admin-row-icon">${escapeHtml(s.icon||"✦")}</span><div class="admin-row-main"><strong>${escapeHtml(s.name)}</strong><small>${escapeHtml(s.url||"Endereço ainda não definido")}</small></div><button class="mini-button" data-edit="${s.id}">Editar</button><button class="mini-button delete" data-delete="${s.id}">Excluir</button></div>`).join(""); }
 function resetForm(){ $("systemForm").reset(); $("systemId").value=""; $("systemIcon").value="✦"; $("systemOrder").value="10"; $("saveSystemButton").innerHTML='Salvar sistema <span>→</span>'; $("cancelEdit").classList.add("hidden"); $("systemMessage").textContent=""; }
 async function loadSystems(){
